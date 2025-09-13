@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mental Health Wellness App</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: linear-gradient(to bottom right, #e0f7fa, #f1f8e9);
+      background-image: url("https://img.freepik.com/free-vector/hand-drawn-stickman-collection_23-2149209020.jpg?w=2000");
+      background-size: cover;
+      background-attachment: fixed;
+      color: #333;
+    }
+    header {
+      background: rgba(77,182,172,0.9);
+      color: white;
+      padding: 15px;
+      text-align: center;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+    }
+    .container {
+      max-width: 850px;
+      margin: 20px auto;
+      padding: 20px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 16px;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.2);
+    }
+    .mood-buttons button {
+      padding: 12px 18px; margin: 6px;
+      border: none; border-radius: 12px;
+      cursor: pointer; font-size: 15px;
+      transition: transform 0.2s;
+    }
+    .mood-buttons button:hover { transform: scale(1.05); }
+    .mood-great{background:#81c784;color:white;}
+    .mood-good{background:#aed581;color:white;}
+    .mood-ok{background:#fff176;color:#333;}
+    .mood-tired{background:#ffb74d;color:white;}
+    .mood-bad{background:#e57373;color:white;}
+
+    #chart-container{margin-top:20px;}
+
+    .doctor-section{margin-top:25px; padding:15px; border-radius:12px; background:#e0f2f1;}
+    .doctor-section a{display:block; margin:8px 0; color:#00796b; text-decoration:none;}
+    .doctor-section a:hover{text-decoration:underline;}
+
+    /* Character */
+    .character-container{ margin-top:25px; padding:15px; border:2px solid #4db6ac; border-radius:16px; background:#fafafa; text-align:center;}
+    .character-avatar{width:140px; border-radius:50%; margin-bottom:10px;}
+    .character-name{font-weight:bold; font-size:18px; margin-bottom:10px;}
+    .character-dialogue{border:1px solid #ccc; border-radius:8px; padding:12px; background:#fff; margin-bottom:10px; min-height:50px;}
+    .chat-box{display:flex; gap:8px;}
+    .chat-box input{flex:1; padding:10px; border-radius:8px; border:1px solid #ccc;}
+    .chat-box button{padding:10px 14px; background:#4db6ac; color:white; border:none; border-radius:8px; cursor:pointer;}
+    .chat-box button:hover{background:#399187;}
+
+    /* Summary & Suggestions */
+    .summary-box, .suggestion-box {
+      margin-top:20px; padding:15px;
+      border-radius:12px; background:#f9fbe7;
+      box-shadow: 0 1px 10px rgba(0,0,0,0.1);
+    }
+    .summary-box h3, .suggestion-box h3 { color:#4db6ac; }
+  </style>
+</head>
+<body>
+  <header><h1>🌿 Mental Health Wellness App</h1></header>
+  <div class="container">
+    <h2 id="welcomeMsg">How are you feeling today?</h2>
+    <div class="mood-buttons">
+      <button class="mood-great" onclick="logMood('Great')">Great</button>
+      <button class="mood-good" onclick="logMood('Good')">Good</button>
+      <button class="mood-ok" onclick="logMood('OK')">OK</button>
+      <button class="mood-tired" onclick="logMood('Tired')">Tired</button>
+      <button class="mood-bad" onclick="logMood('Bad')">Bad</button>
+    </div>
+
+    <div id="chart-container"><canvas id="moodChart"></canvas></div>
+
+    <!-- Summary & Suggestions -->
+    <div class="summary-box" id="summaryBox">
+      <h3>📝 Your Mood Summary</h3>
+      <p id="summaryText">Track your mood daily to see your progress.</p>
+    </div>
+    <div class="suggestion-box" id="suggestionBox">
+      <h3>💡 Suggestions for You</h3>
+      <p id="suggestionText">Suggestions will appear here based on your mood history.</p>
+    </div>
+
+    <div class="doctor-section">
+      <h3>Need Professional Help?</h3>
+      <button onclick="alert('Connecting to doctor...')">Consult a Doctor</button>
+      <a href="https://www.apollohospitals.com" target="_blank">Apollo Hospitals</a>
+      <a href="https://www.fortishealthcare.com" target="_blank">Fortis Healthcare</a>
+      <a href="https://aiims.edu/index.php/en" target="_blank">AIIMS</a>
+    </div>
+
+    <div class="character-container" id="characterBox">
+      <img id="characterAvatar" src="AI-thon/Aichatbotimg.jpg" alt="AI Friend" class="character-avatar"/>
+      <div class="character-name">Your Caring Friend 💖</div>
+      <div class="character-dialogue" id="characterDialogue">Hello! I'm here for you 🌸</div>
+      <div class="chat-box">
+        <input type="text" id="userInput" placeholder="Type your reply..."/>
+        <button onclick="sendMessage()">Send</button>
+        <button onclick="startListening()">🎤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let moodData = JSON.parse(localStorage.getItem("moodData")) || [];
+    let moodChart;
+
+    // Load user info
+    const userData = JSON.parse(localStorage.getItem("userData")) || {};
+    if(userData.name){
+      document.getElementById("welcomeMsg").innerText = `Hello ${userData.name} 👋, how are you feeling today?`;
+    }
+
+    function logMood(mood){
+      const today = new Date().toLocaleDateString();
+      moodData.push({date:today,mood});
+      localStorage.setItem("moodData", JSON.stringify(moodData));
+      updateChart();
+      showCharacter(mood);
+      updateSummary();
+    }
+
+    function updateChart(){
+      const ctx=document.getElementById("moodChart").getContext("2d");
+      const labels=moodData.map(e=>e.date);
+      const data=moodData.map(e=>{
+        switch(e.mood){case"Great":return 5;case"Good":return 4;case"OK":return 3;case"Tired":return 2;case"Bad":return 1;}
+      });
+      if(moodChart)moodChart.destroy();
+      moodChart=new Chart(ctx,{type:"line",data:{labels,datasets:[{label:"Mood Trend",data,borderColor:"#4db6ac",backgroundColor:"rgba(77,182,172,0.2)",tension:0.3,fill:true}]},options:{scales:{y:{min:0,max:5,ticks:{stepSize:1}}}}});
+    }
+
+    function showCharacter(mood){
+      const dialogue=document.getElementById("characterDialogue");
+      switch(mood){
+        case "Great": dialogue.innerText="Yay! 🥰 So happy for you!"; break;
+        case "Good": dialogue.innerText="Nice! 😊 Keep it going."; break;
+        case "OK": dialogue.innerText="It's okay, balance is key 🌸"; break;
+        case "Tired": dialogue.innerText="You look tired 😔 Maybe rest a bit."; break;
+        case "Bad": dialogue.innerText="Oh no 💔 I'm here for you."; break;
+      }
+    }
+
+    async function sendMessage(){
+      const input=document.getElementById("userInput");
+      const dialogue=document.getElementById("characterDialogue");
+      const msg=input.value.trim();
+      if(!msg) return;
+      dialogue.innerText="Thinking... 💭";
+      setTimeout(()=>{ dialogue.innerText="💖 Thanks for sharing: "+msg; },1000);
+      input.value="";
+    }
+
+    function startListening(){
+      if(!('webkitSpeechRecognition' in window)){
+        alert("Speech recognition not supported");
+        return;
+      }
+      const recognition=new webkitSpeechRecognition();
+      recognition.lang="en-US"; recognition.start();
+      recognition.onresult=function(event){
+        document.getElementById("userInput").value=event.results[0][0].transcript;
+        sendMessage();
+      }
+    }
+
+    function updateSummary(){
+      if(moodData.length===0) return;
+      const recent=moodData.slice(-5);
+      let avg=recent.reduce((a,b)=>{
+        switch(b.mood){case"Great":return a+5;case"Good":return a+4;case"OK":return a+3;case"Tired":return a+2;case"Bad":return a+1;} },0)/recent.length;
+
+      document.getElementById("summaryText").innerText = `Your average mood (last ${recent.length} days) is ${avg.toFixed(1)}/5.`;
+
+      let suggestion="Stay positive!";
+      if(avg>=4){suggestion="Keep enjoying your days 🌟";}
+      else if(avg>=3){suggestion="Try meditation or a walk to boost mood 🧘";}
+      else if(avg>=2){suggestion="Focus on rest, hydration, and talk with friends 🤗";}
+      else{suggestion="Please reach out for help ❤️";}
+      document.getElementById("suggestionText").innerText = suggestion;
+    }
+
+    updateChart();
+    updateSummary();
+  </script>
+</body>
+</html>

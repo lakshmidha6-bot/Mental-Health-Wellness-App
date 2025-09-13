@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Information</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to bottom right, #fce4ec, #e0f7fa);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh; margin: 0;
+    }
+    .form-container {
+      background: white; padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      width: 320px;
+    }
+    h2 { text-align:center; color:#00796b; }
+    input {
+      width: 100%; padding: 10px; margin: 8px 0;
+      border-radius: 8px; border: 1px solid #ccc;
+    }
+    button {
+      width: 100%; padding: 12px;
+      border: none; border-radius: 8px;
+      background: #4db6ac; color: white;
+      font-size: 16px; cursor: pointer;
+    }
+    button:hover { background: #399187; }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>👤 Enter Your Details</h2>
+    <form id="userForm">
+      <input type="text" id="name" placeholder="Full Name" required />
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="tel" id="phone" placeholder="Phone Number" required />
+      <input type="number" id="age" placeholder="Age" required />
+      <input type="text" id="gender" placeholder="Gender" />
+      <button type="submit">Continue ➡️</button>
+    </form>
+  </div>
+
+  <script>
+    document.getElementById("userForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const userData = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        phone: document.getElementById("phone").value,
+        age: document.getElementById("age").value,
+        gender: document.getElementById("gender").value
+      };
+      localStorage.setItem("userData", JSON.stringify(userData));
+      window.location.href = "AI-thon.html"; // Go to main app
+    });
+  </script>
+</body>
+</html>
